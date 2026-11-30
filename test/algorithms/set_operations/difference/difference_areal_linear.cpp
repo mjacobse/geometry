@@ -65,6 +65,37 @@ void test_ticket_10835(std::string const& wkt_out1, std::string const& wkt_out2)
 }
 
 
+template <typename CoordinateType>
+void test_issue_1531()
+{
+    typedef bg::model::point<CoordinateType, 2, bg::cs::cartesian> point_type;
+    typedef bg::model::linestring<point_type> linestring_type;
+    typedef bg::model::multi_linestring<linestring_type> multilinestring_type;
+    typedef bg::model::polygon
+        <
+            point_type, /*ClockWise*/false, /*Closed*/false
+        > polygon_type;
+
+    linestring_type linestring;
+    bg::read_wkt("LINESTRING("
+        "486.78775379764704 -528.60931833530685,"
+        "499.53787190743543 -538.36997588501538,"
+        "168.97836602079528 -538.36997588501538)", linestring);
+    polygon_type polygon;
+    bg::read_wkt("POLYGON(("
+        "143.71912112544459 -640.85688015695428,"
+        "646.73742063138911 -651.05633488141768,"
+        "256.62589991312916 -352.41243784930231,"
+        "182.20939906121706 -484.68635936161877,"
+        "143.71912112544459 -640.85688015695428))", polygon);
+
+    multilinestring_type result;
+    bg::difference(linestring, polygon, result);
+
+    BOOST_CHECK_LE(bg::length(result), 16.0572708645098);
+}
+
+
 template <typename Polygon, typename LineString>
 void test_areal_linear()
 {
@@ -247,8 +278,11 @@ int test_main(int, char* [])
         ("MULTILINESTRING((5239 2113,5232.52 2114.34),(4794.39 2205,1020 2986))",
          "MULTILINESTRING((5239 2113,5232.52 2114.34),(4794.39 2205,1459.78 2895))");
 
+    test_issue_1531<double>();
+
 #if ! defined(BOOST_GEOMETRY_TEST_ONLY_ONE_TYPE)
     test_all<bg::model::d2::point_xy<float> >();
+    test_issue_1531<float>();
 #endif
 
     return 0;
